@@ -38,6 +38,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.goto('http://127.0.0.1:4175/');
     await page.waitForFunction(() => document.querySelectorAll('#articlesList .article-card').length === 3);
     assert.equal(await page.locator('#articlesList .article-card').count(), 3);
+    const articleRects = await page.locator('#articlesList .article-card').evaluateAll(cards => cards.map(card => {
+      const rect = card.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width };
+    }));
+    assert.equal(new Set(articleRects.map(rect => Math.round(rect.y))).size, 1);
+    assert(articleRects.every(rect => rect.width > 0));
+    assert(articleRects[2].x > articleRects[1].x);
     await page.goto('http://127.0.0.1:4175/gop-y.html');
     assert.equal(new URL(page.url()).pathname, '/gop-y');
     assert(!(await page.title()).includes('Ã'));
