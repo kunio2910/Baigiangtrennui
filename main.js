@@ -254,12 +254,15 @@ function churchTemplate(item) {
 
 function articleTemplate(item) {
   const link = detailLink("articles", item);
+  const escapeText = value => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const title = escapeText(htmlToText(displayText(item.title)));
+  const description = escapeText(summarizeText(htmlToText(item.description), 105));
   return `
     <article class="article-card clickable-card" onclick="window.location.href='${link}'">
-      <img src="${imageOrFallback(item)}" alt="${item.title}" ${lazyImageAttrs} />
+      <img src="${escapeText(imageOrFallback(item))}" alt="${title}" ${lazyImageAttrs} />
       <div>
-        <h3>${displayText(item.title)}</h3>
-        <p>${summarizeText(item.description, 105)}</p>
+        <h3>${title}</h3>
+        <p>${description}</p>
         <a href="${link}" onclick="event.stopPropagation()">Đọc thêm</a>
       </div>
     </article>
