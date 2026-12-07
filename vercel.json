@@ -27,6 +27,35 @@
       "status": 308
     },
     {
+      "src": "^/prayer-request\\.html$",
+      "headers": {
+        "Location": "/gui-loi-cau-nguyen"
+      },
+      "status": 308
+    },
+    {
+      "src": "^/faith-discovery\\.html$",
+      "headers": {
+        "Location": "/kham-pha-duc-tin"
+      },
+      "status": 308
+    },
+    {
+      "src": "^/hanh-trinh-kinh-thanh-test\\.html$",
+      "headers": {
+        "Location": "/hanh-trinh-kinh-thanh"
+      },
+      "status": 308
+    },
+    {
+      "src": "^/category\\.html$",
+      "dest": "/api/legacy-redirect?kind=category"
+    },
+    {
+      "src": "^/detail\\.html$",
+      "dest": "/api/legacy-redirect?kind=detail"
+    },
+    {
       "src": "^/$",
       "dest": "/api/home-page"
     },

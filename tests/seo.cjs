@@ -27,7 +27,7 @@ function mockFetch(items, calls = []) {
 }
 function fresh() {
   for (const key of Object.keys(require.cache)) if (/[/\\](api|lib)[/\\]/.test(key)) delete require.cache[key];
-  return { home: require('../api/home-page'), category: require('../api/category-page'), detail: require('../api/detail-page'), sitemap: require('../api/sitemap') };
+  return { home: require('../api/home-page'), category: require('../api/category-page'), detail: require('../api/detail-page'), sitemap: require('../api/sitemap'), legacy: require('../api/legacy-redirect') };
 }
 async function invoke(handler, query = {}, method = 'GET') {
   const res = { statusCode: 200, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(body = '') { this.body = body; } };
@@ -61,6 +61,17 @@ test('Direct slug query, alias redirect, missing page and internal article links
   assert.equal(old.statusCode, 308); assert.equal(old.headers.location, '/bai-viet/bai-suy-niem-0');
   assert.equal((await invoke(api.detail, { type: 'articles', slug: 'not-a-real-page' })).statusCode, 404);
 });
+test('Legacy HTML URLs redirect to clean canonical routes', async () => {
+  global.fetch = mockFetch(fixture); const api = fresh();
+  const defaultCategory = await invoke(api.legacy, { kind: 'category' });
+  assert.equal(defaultCategory.statusCode, 308); assert.equal(defaultCategory.headers.location, '/cac-thanh');
+  const category = await invoke(api.legacy, { kind: 'category', type: 'articles', page: '2' });
+  assert.equal(category.statusCode, 308); assert.equal(category.headers.location, '/bai-viet?page=2');
+  const detail = await invoke(api.legacy, { kind: 'detail', type: 'articles', id: 'article-0' });
+  assert.equal(detail.statusCode, 308); assert.equal(detail.headers.location, '/bai-viet/bai-suy-niem-0');
+  const missing = await invoke(api.legacy, { kind: 'detail', type: 'articles', id: 'deleted' });
+  assert.equal(missing.statusCode, 404); assert.equal(missing.headers['x-robots-tag'], 'noindex');
+});
 test('Cold source failure yields 503; valid warm cache survives a transient failure', async () => {
   global.fetch = async () => { throw Error('offline'); }; let api = fresh();
   for (const [handler, query] of [[api.sitemap, {}], [api.home, {}], [api.category, { type: 'articles' }], [api.detail, { type: 'articles', slug: 'test' }]]) {
@@ -88,6 +99,13 @@ test('HTML encoding and configured feedback route agree', () => {
   const config = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
   assert(config.routes.some(x => x.src === '^/gop-y$' && x.dest === '/gop-y.html'));
   assert(config.routes.some(x => x.headers?.Location === '/gop-y' && x.status === 308));
+  assert(config.routes.some(x => x.headers?.Location === '/gui-loi-cau-nguyen' && x.status === 308));
+  assert(config.routes.some(x => x.headers?.Location === '/kham-pha-duc-tin' && x.status === 308));
+  assert(config.routes.some(x => x.headers?.Location === '/hanh-trinh-kinh-thanh' && x.status === 308));
+  assert(config.routes.some(x => x.dest === '/api/legacy-redirect?kind=category'));
+  assert(config.routes.some(x => x.dest === '/api/legacy-redirect?kind=detail'));
+  assert.match(fs.readFileSync('category.html', 'utf8'), /name="robots" content="noindex, follow"/);
+  assert.match(fs.readFileSync('detail.html', 'utf8'), /name="robots" content="noindex, follow"/);
   assert(config.routes.findIndex(x => x.src === '^/$') < config.routes.findIndex(x => x.handle === 'filesystem'));
 });
 test('Admin edits pin existing URLs, record aliases, and keep rating/order timestamps separate', async () => {

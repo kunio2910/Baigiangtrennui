@@ -312,6 +312,7 @@ function enrichTemplate(template, type, item) {
   };
 
   let html = template.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
+  html = replaceMeta(html, { type: "name", value: "robots" }, "index, follow, max-image-preview:large");
   html = replaceMeta(html, { type: "name", value: "description" }, description);
   html = replaceMeta(html, { type: "property", value: "og:title" }, title);
   html = replaceMeta(html, { type: "property", value: "og:description" }, description);

@@ -18,7 +18,13 @@ const server = http.createServer(async (req, res) => {
     let handler;
     if (url.pathname === '/') handler = 'home-page';
     if (url.pathname === '/sitemap.xml') handler = 'sitemap';
+    if (url.pathname === '/api/legacy-redirect') handler = 'legacy-redirect';
     if (types[category]) { handler = slug ? 'detail-page' : 'category-page'; Object.assign(req.query, { type: types[category], slug }); }
+    if (route?.dest?.startsWith('/api/legacy-redirect')) {
+      const destination = new URL(route.dest, 'http://localhost');
+      Object.assign(req.query, Object.fromEntries(destination.searchParams));
+      handler = 'legacy-redirect';
+    }
     if (handler) { await require(`../api/${handler}`)(req, res); return; }
     const requested = route?.dest || url.pathname;
     const file = path.resolve(root, '.' + requested);
